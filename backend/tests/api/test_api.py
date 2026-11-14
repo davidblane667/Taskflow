@@ -2,7 +2,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 
-
 def test_create_user(client: TestClient) -> None:
     response = client.post("/users", json={"name": "ann"})
     assert response.status_code == 201
@@ -61,6 +60,19 @@ def test_get_user_tasks(client: TestClient, ann_id: int) -> None:
         {"id": 1, "title": "Deploy", "priority": 5, "done": False, "user_id": ann_id},
         {"id": 3, "title": "Tech dept", "priority": 5, "done": False, "user_id": ann_id},
     ]
+
+def test_get_task(client: TestClient, ann_id: int) -> None:
+    task_id = client.post(f"/users/{ann_id}/tasks", json={"title": "Deploy", "priority": 5}).json()["id"]
+    response = client.get(f"/tasks/{task_id}")
+    assert response.status_code == 200
+    assert response.json() == {"id": task_id, "title": "Deploy", "priority": 5, "done": False, "user_id": ann_id}
+
+def test_get__undefined_task(client: TestClient, ann_id: int) -> None:
+    task_id = 99
+    client.post(f"/users/{ann_id}/tasks", json={"title": "Deploy", "priority": 5})
+    response = client.get(f"/tasks/{task_id}")
+    assert response.status_code == 404
+    assert response.json() == {"detail": f"task {task_id} not found"}
 
 @pytest.mark.parametrize(
     "limit",
