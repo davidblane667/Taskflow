@@ -31,7 +31,7 @@ class MainService:
             raise NotFoundError(f"user {user_id} not found")
         return user
 
-    async def list_tasks(self, user_id: int, min_priority: int, limit: int) -> list[Task]:
+    async def list_tasks(self, user_id: int, min_priority: int = 1, limit: int = 10) -> list[Task]:
         user = await self.get_user(user_id)
         tasks = await self.repo.get_user_tasks(user.id, min_priority, limit)
         return tasks

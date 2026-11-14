@@ -23,3 +23,5 @@ dev = [
     "mypy>=2.4.1",
     "pytest>=9.2.0",
 ]
+[tool.mypy]
+strict = true

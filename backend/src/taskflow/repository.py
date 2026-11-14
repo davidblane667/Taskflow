@@ -74,12 +74,12 @@ class SqlAlchemyRepository:
         await self.session.delete(task)
 
     async def title_taken(self, user_id: int, title: str, exclude_id: int | None = None) -> bool:
-        stmt = (  # B
+        stmt = (
             select(Task.id)
             .where(Task.user_id == user_id, func.lower(Task.title) == func.lower(title))
         )
-        if exclude_id is not None:  # B
-            stmt = stmt.where(Task.id != exclude_id)  # B
+        if exclude_id is not None:
+            stmt = stmt.where(Task.id != exclude_id)
         task_id_with_same_name = (await self.session.scalars(stmt)).first()
         return task_id_with_same_name is not None
 
