@@ -9,8 +9,8 @@ class FakeRepository:
         self._next_task_id: int = 0
         self.commit_count: int = 0
 
-    async def add_user(self, name: str) -> User:
-        user = User(name=name)
+    async def add_user(self, name: str, hashed_password: str) -> User:
+        user = User(name=name, hashed_password=hashed_password)
         self._next_user_id += 1
         user.id = self._next_user_id
         self.users[self._next_user_id] = user
@@ -25,6 +25,9 @@ class FakeRepository:
 
     async def get_user(self, user_id: int) -> User | None:
         return self.users.get(user_id)
+
+    async def get_user_by_name(self, name: str) -> User | None:
+        return next((user for user in self.users.values() if user.name == name), None)
 
     async def get_task(self, task_id: int) -> Task | None:
         return self.tasks.get(task_id)

@@ -25,8 +25,13 @@ class TaskOut(BaseModel):
     done: bool
     user_id: int
 
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
 class UserIn(BaseModel):
     name: str = Field(min_length=2)
+    password: str = Field(min_length=8)
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)

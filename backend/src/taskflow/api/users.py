@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from taskflow.api.deps import ServiceDep
+from taskflow.api.deps import ServiceDep, CurrentUserDep
 from taskflow.schemas import UserIn, UserOut, UserStats
 
 router = APIRouter()
@@ -9,6 +9,10 @@ router = APIRouter()
 async def create_user(body: UserIn, service: ServiceDep) -> UserOut:
     user = await service.create_user(body)
     return UserOut.model_validate(user)
+
+@router.get("/users/me")
+async def get_me(current_user: CurrentUserDep) -> UserOut:
+    return UserOut.model_validate(current_user)
 
 @router.get("/users/stats")
 async def get_users_stats(service: ServiceDep) -> list[UserStats]:

@@ -1,0 +1,2 @@
+ANN_NAME = "ann"
+ANN_PASSWORD = "12345678"

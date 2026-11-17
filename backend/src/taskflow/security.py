@@ -3,6 +3,7 @@ from pwdlib import PasswordHash
 from datetime import datetime, timedelta, timezone
 
 password_hash = PasswordHash.recommended()
+DUMMY_HASH = password_hash.hash("dummy")
 
 def hash_password(password: str) -> str:
     return password_hash.hash(password)

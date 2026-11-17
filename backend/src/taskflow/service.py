@@ -1,18 +1,30 @@
-from taskflow.errors import ConflictError, NotFoundError
+from taskflow.errors import ConflictError, NotFoundError, AuthError
 from taskflow.models import User, Task
 from taskflow.repository import Repository
 from taskflow.schemas import UserIn, TaskIn, TaskPatch, UserStats
+from taskflow.security import hash_password, verify_password, DUMMY_HASH
 
 
 class MainService:
     def __init__(self, repo: Repository):
         self.repo = repo
 
+    async def authenticate(self, name: str, password: str) -> User:
+        user = await self.repo.get_user_by_name(name)
+        if user is None:
+            verify_password(password, DUMMY_HASH)
+            raise AuthError("Incorrect username or password")
+        is_password_verified = verify_password(password, user.hashed_password)
+        if not is_password_verified:
+            raise AuthError("Incorrect username or password")
+        return user
+
     async def create_user(self, data: UserIn) -> User:
         is_user_name_taken = await self.repo.username_taken(data.name)
         if is_user_name_taken:
             raise ConflictError(f"user '{data.name}' already exists")
-        user = await self.repo.add_user(data.name)
+        hashed_password = hash_password(data.password)
+        user = await self.repo.add_user(data.name, hashed_password)
         await self.repo.commit()
         return user
 
