@@ -15,5 +15,5 @@ async def get_me(current_user: CurrentUserDep) -> UserOut:
     return UserOut.model_validate(current_user)
 
 @router.get("/users/stats")
-async def get_users_stats(service: ServiceDep) -> list[UserStats]:
+async def get_users_stats(service: ServiceDep, _: CurrentUserDep) -> list[UserStats]:
     return await service.user_stats()

@@ -29,8 +29,8 @@ class FakeRepository:
     async def get_user_by_name(self, name: str) -> User | None:
         return next((user for user in self.users.values() if user.name == name), None)
 
-    async def get_task(self, task_id: int) -> Task | None:
-        return self.tasks.get(task_id)
+    async def get_task(self, task_id: int, user_id: int) -> Task | None:
+        return next((task for task in self.tasks.values() if task.id == task_id and task.user_id == user_id), None)
 
     async def get_user_tasks(self, user_id: int, min_priority: int, limit: int) -> list[Task]:
         tasks = [task for task in self.tasks.values() if task.priority >= min_priority and task.user_id == user_id]

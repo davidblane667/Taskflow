@@ -28,8 +28,7 @@ class MainService:
         await self.repo.commit()
         return user
 
-    async def create_task(self, user_id: int, data: TaskIn) -> Task:
-        user = await self.get_user(user_id)
+    async def create_task(self, user: User, data: TaskIn) -> Task:
         is_title_taken = await self.repo.title_taken(user.id, data.title)
         if is_title_taken:
             raise ConflictError(f"task with title '{data.title}' already exists")
@@ -43,19 +42,18 @@ class MainService:
             raise NotFoundError(f"user {user_id} not found")
         return user
 
-    async def list_tasks(self, user_id: int, min_priority: int = 1, limit: int = 10) -> list[Task]:
-        user = await self.get_user(user_id)
+    async def list_tasks(self, user: User, min_priority: int = 1, limit: int = 10) -> list[Task]:
         tasks = await self.repo.get_user_tasks(user.id, min_priority, limit)
         return tasks
 
-    async def get_task(self, task_id: int) -> Task:
-        task = await self.repo.get_task(task_id)
+    async def get_task(self, task_id: int, user: User) -> Task:
+        task = await self.repo.get_task(task_id, user.id)
         if task is None:
             raise NotFoundError(f"task {task_id} not found")
         return task
 
-    async def update_task(self, task_id: int, data: TaskPatch) -> Task:
-        task = await self.get_task(task_id)
+    async def update_task(self, task_id: int, user: User, data: TaskPatch) -> Task:
+        task = await self.get_task(task_id, user)
         changes = data.model_dump(exclude_unset=True)
         if "title" in changes:
             title = changes["title"]
@@ -67,8 +65,8 @@ class MainService:
         await self.repo.commit()
         return task
 
-    async def delete_task(self, task_id: int) -> None:
-        task = await self.get_task(task_id)
+    async def delete_task(self, task_id: int, user: User) -> None:
+        task = await self.get_task(task_id, user)
         await self.repo.delete_task(task)
         await self.repo.commit()
 

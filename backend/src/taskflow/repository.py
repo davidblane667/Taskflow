@@ -16,7 +16,7 @@ class Repository(Protocol):
 
     async def get_user_by_name(self, name: str) -> User | None: ...
 
-    async def get_task(self, task_id: int) -> Task | None: ...
+    async def get_task(self, task_id: int, user_id: int) -> Task | None: ...
 
     async def get_user_tasks(self, user_id: int, min_priority: int, limit: int) -> list[Task]: ...
 
@@ -52,8 +52,8 @@ class SqlAlchemyRepository:
     async def get_user_by_name(self, name: str) -> User | None:
         return (await self.session.scalars(select(User).where(User.name == name))).first()
 
-    async def get_task(self, task_id: int) -> Task | None:
-        return await self.session.get(Task, task_id)
+    async def get_task(self, task_id: int, user_id: int) -> Task | None:
+        return (await self.session.scalars(select(Task).where(Task.id == task_id, Task.user_id == user_id))).first()
 
     async def get_user_tasks(self, user_id: int, min_priority: int, limit: int) -> list[Task]:
         stmt = (
