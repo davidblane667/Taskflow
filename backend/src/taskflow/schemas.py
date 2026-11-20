@@ -3,10 +3,6 @@ from pydantic import BaseModel, Field, field_validator, ConfigDict
 class Token(BaseModel):
     access_token: str
     token_type: str = Field(default="bearer")
-    refresh_token: str
-
-class RefreshIn(BaseModel):
-    refresh_token: str
 
 class UserIn(BaseModel):
     name: str = Field(min_length=2)
