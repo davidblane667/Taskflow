@@ -1,13 +1,34 @@
-from taskflow.models import User, Task
+from datetime import datetime
+
+from taskflow.models import User, Task, RefreshToken
 from taskflow.schemas import UserStats
+from taskflow.utils import utc_now
+
 
 class FakeRepository:
     def __init__(self) -> None:
         self.users: dict[int, User] = {}
         self.tasks: dict[int, Task] = {}
+        self.tokens: dict[int, RefreshToken] = {}
         self._next_user_id: int = 0
         self._next_task_id: int = 0
+        self._next_token_id: int = 0
         self.commit_count: int = 0
+
+    async def add_token(self, user_id: int, hashed_token: str, expires_at: datetime) -> RefreshToken:
+        token = RefreshToken(user_id=user_id, token_hash=hashed_token, expires_at=expires_at)
+        self._next_token_id += 1
+        token.id = self._next_token_id
+        self.tokens[self._next_token_id] = token
+        return token
+
+    async def get_token(self, token_hash: str) -> RefreshToken | None:
+        return next((token for token in self.tokens.values() if token.token_hash == token_hash and token.expires_at > utc_now()), None)
+
+    async def revoke_all_user_tokens(self, user_id: int) -> None:
+        for token in self.tokens.values():
+            if token.user_id == user_id:
+                token.revoked = True
 
     async def add_user(self, name: str, hashed_password: str) -> User:
         user = User(name=name, hashed_password=hashed_password)

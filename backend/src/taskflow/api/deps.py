@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import Annotated
 
 import jwt
@@ -17,8 +18,8 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 async def get_repository(session: SessionDep) -> Repository:
     return SqlAlchemyRepository(session)
 
-async def get_service(repo: Annotated[Repository, Depends(get_repository)]) -> MainService:
-    return MainService(repo)
+async def get_service(repo: Annotated[Repository, Depends(get_repository)], settings: SettingsDep) -> MainService:
+    return MainService(repo, timedelta(days=settings.refresh_token_expire_days))
 
 ServiceDep = Annotated[MainService, Depends(get_service)]
 

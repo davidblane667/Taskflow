@@ -1,5 +1,27 @@
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 
+class Token(BaseModel):
+    access_token: str
+    token_type: str = Field(default="bearer")
+    refresh_token: str
+
+class RefreshIn(BaseModel):
+    refresh_token: str
+
+class UserIn(BaseModel):
+    name: str = Field(min_length=2)
+    password: str = Field(min_length=8)
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str = Field(min_length=2)
+
+class UserStats(BaseModel):
+    name: str
+    total: int
+    open: int
+
 class TaskIn(BaseModel):
     title: str = Field(min_length=3)
     priority: int = Field(default=3, ge=1, le=5)
@@ -24,21 +46,3 @@ class TaskOut(BaseModel):
     priority: int
     done: bool
     user_id: int
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str
-
-class UserIn(BaseModel):
-    name: str = Field(min_length=2)
-    password: str = Field(min_length=8)
-
-class UserOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    name: str = Field(min_length=2)
-
-class UserStats(BaseModel):
-    name: str
-    total: int
-    open: int

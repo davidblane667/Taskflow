@@ -1,13 +1,21 @@
+from datetime import datetime
 from typing import Protocol
 
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from taskflow.models import User, Task
+from taskflow.models import User, Task, RefreshToken
 from taskflow.schemas import UserStats
+from taskflow.utils import utc_now
 
 
 class Repository(Protocol):
+    async def add_token(self, user_id: int, hashed_token: str, expires_at: datetime) -> RefreshToken: ...
+
+    async def get_token(self, token_hash: str) -> RefreshToken | None: ...
+
+    async def revoke_all_user_tokens(self, user_id: int) -> None: ...
+
     async def add_user(self, name: str, hashed_password: str) -> User: ...
 
     async def add_task(self, user_id: int, title: str, description: str | None = None, priority: int = 3) -> Task: ...
@@ -26,13 +34,30 @@ class Repository(Protocol):
 
     async def title_taken(self, user_id: int, title: str, exclude_id: int | None = None) -> bool: ...
 
-    async def username_taken(self, username: str) -> bool: ...
+    async def username_taken(self, name: str) -> bool: ...
 
     async def commit(self) -> None: ...
 
 class SqlAlchemyRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def add_token(self, user_id: int, hashed_token: str, expires_at: datetime) -> RefreshToken:
+        token = RefreshToken(user_id=user_id, token_hash=hashed_token, expires_at=expires_at)
+        self.session.add(token)
+        await self.session.flush()
+        return token
+
+    async def get_token(self, token_hash: str) -> RefreshToken | None:
+        stmt = (
+            select(RefreshToken)
+            .where(RefreshToken.token_hash == token_hash, RefreshToken.expires_at > utc_now())
+        )
+        return (await self.session.scalars(stmt)).first()
+
+    async def revoke_all_user_tokens(self, user_id: int) -> None:
+        stmt = update(RefreshToken).where(RefreshToken.user_id == user_id).values(revoked=True)
+        await self.session.execute(stmt)
 
     async def add_user(self, name: str, hashed_password: str) -> User:
         user = User(name=name, hashed_password=hashed_password)

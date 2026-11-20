@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 
 from taskflow.service import MainService
@@ -9,4 +11,4 @@ def repo() -> FakeRepository:
 
 @pytest.fixture
 def service(repo: FakeRepository) -> MainService:
-    return MainService(repo)
+    return MainService(repo, timedelta(days=30))

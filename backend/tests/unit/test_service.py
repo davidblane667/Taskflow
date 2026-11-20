@@ -4,7 +4,7 @@ import pytest
 
 from taskflow.errors import ConflictError, NotFoundError, AuthError
 from taskflow.schemas import UserIn, TaskIn, TaskPatch
-from taskflow.security import verify_password, hash_password
+from taskflow.security import verify_password, hash_password, hash_refresh_token
 from taskflow.service import MainService
 from tests.constants import ANN_NAME, ANN_PASSWORD
 from tests.unit.fakes import FakeRepository
@@ -100,3 +100,33 @@ def test_delete_alien_task(service: MainService, repo: FakeRepository) -> None:
     with pytest.raises(NotFoundError, match="not found"):
         asyncio.run(service.delete_task(task_id=task_ann.id, user=user_bob))
     assert repo.tasks.get(task_ann.id) is not None
+
+def test_issue_refresh_token(service: MainService, repo: FakeRepository) -> None:
+    user_ann = asyncio.run(repo.add_user(name=ANN_NAME, hashed_password=ANN_PASSWORD))
+    refresh_token = asyncio.run(service.issue_refresh_token(user_ann))
+    repo_token = next((token for token in repo.tokens.values()), None)
+    assert repo_token is not None
+    assert repo_token.token_hash != refresh_token
+    assert repo_token.token_hash == hash_refresh_token(refresh_token)
+
+def test_rotation_revokes_old_token(service: MainService, repo: FakeRepository) -> None:
+    user_ann = asyncio.run(repo.add_user(name=ANN_NAME, hashed_password=ANN_PASSWORD))
+    refresh_token = asyncio.run(service.issue_refresh_token(user_ann))
+    asyncio.run(service.update_refresh_token(refresh_token))
+    tokens_gen = (token for token in repo.tokens.values())
+    old_refresh_token = next(tokens_gen)
+    new_refresh_token = next(tokens_gen)
+    assert old_refresh_token is not None
+    assert old_refresh_token.revoked
+    assert new_refresh_token is not None
+    assert new_refresh_token.revoked is not True
+
+def test_revoke_all_refresh_token(service: MainService, repo: FakeRepository) -> None:
+    user_ann = asyncio.run(repo.add_user(name=ANN_NAME, hashed_password=ANN_PASSWORD))
+    refresh_token = asyncio.run(service.issue_refresh_token(user_ann))
+    commit_count = repo.commit_count
+    asyncio.run(service.update_refresh_token(refresh_token))
+    with pytest.raises(AuthError, match="Refresh token is invalid"):
+        asyncio.run(service.update_refresh_token(refresh_token))
+    assert all(token.revoked for token in repo.tokens.values())
+    assert repo.commit_count > commit_count
