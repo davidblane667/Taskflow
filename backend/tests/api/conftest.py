@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from taskflow.main import app
+from taskflow.app import create_app
 from taskflow.config import get_settings
 from tests.api.constants import TEST_SECRET_KEY, BOB_NAME, BOB_PASSWORD
 from tests.constants import ANN_NAME, ANN_PASSWORD
@@ -22,6 +22,7 @@ def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[TestClie
     monkeypatch.setenv("APP_DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setenv("APP_SECRET_KEY", TEST_SECRET_KEY)
     get_settings.cache_clear()
+    app = create_app()
     with TestClient(app, base_url="https://testserver") as c:
         yield c
     get_settings.cache_clear()
