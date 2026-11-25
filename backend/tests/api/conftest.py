@@ -1,13 +1,17 @@
+import asyncio
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text, make_url
+from sqlalchemy.ext.asyncio import create_async_engine
 
 from taskflow.app import create_app
 from taskflow.config import get_settings
 from tests.api.constants import TEST_SECRET_KEY, BOB_NAME, BOB_PASSWORD
 from tests.constants import ANN_NAME, ANN_PASSWORD
+
+ALLOWED_DATABASE_TEST_NAME = "taskflow_test"
 
 def _reg_and_get_access_token(client: TestClient, name: str, password: str) -> str:
     register_response = client.post("/users", json={"name": name, "password": password})
@@ -17,15 +21,42 @@ def _reg_and_get_access_token(client: TestClient, name: str, password: str) -> s
     access_token: str = token_response.json()["access_token"]
     return access_token
 
+async def _clean_test_db(url: str) -> None:
+    parsed_url = make_url(url)
+    if parsed_url.host != "127.0.0.1" or parsed_url.port != 5433 or parsed_url.username != "taskflow":
+        raise RuntimeError("Refusing to clean non-test database")
+
+    engine = create_async_engine(url)
+    try:
+        async with engine.begin() as conn:
+            name = await conn.scalar(text("SELECT current_database()"))
+            if name != ALLOWED_DATABASE_TEST_NAME:
+                raise RuntimeError("Refusing to clean non-test database")
+            await conn.execute(text("TRUNCATE TABLE tasks, users, refresh_tokens RESTART IDENTITY"))
+    finally:
+        await engine.dispose()
+
 @pytest.fixture
-def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[TestClient]:
-    monkeypatch.setenv("APP_DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
+def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    monkeypatch.setenv("APP_DATABASE_URL", "postgresql+asyncpg://taskflow:localdev@127.0.0.1:5433/taskflow_test")
     monkeypatch.setenv("APP_SECRET_KEY", TEST_SECRET_KEY)
+    monkeypatch.setenv(
+        "APP_CORS_ORIGINS",
+        '["http://localhost:3000"]',
+    )
     get_settings.cache_clear()
-    app = create_app()
-    with TestClient(app, base_url="https://testserver") as c:
-        yield c
-    get_settings.cache_clear()
+    url = get_settings().database_url
+
+    try:
+        try:
+            asyncio.run(_clean_test_db(url))
+            app = create_app()
+            with TestClient(app, base_url="https://testserver") as c:
+                yield c
+        finally:
+            asyncio.run(_clean_test_db(url))
+    finally:
+        get_settings.cache_clear()
 
 @pytest.fixture
 def ann_headers(client: TestClient) -> dict[str, str]:

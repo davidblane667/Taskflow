@@ -4,8 +4,8 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="APP_", extra="ignore")
-    database_url: str = "sqlite+aiosqlite:///tasks.db"
+    model_config = SettingsConfigDict(env_prefix="APP_", extra="ignore", env_file=".env")
+    database_url: str
     secret_key: SecretStr
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 30
