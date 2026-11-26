@@ -22,7 +22,7 @@ class FakeRepository:
         self.tokens[self._next_token_id] = token
         return token
 
-    async def get_token(self, token_hash: str) -> RefreshToken | None:
+    async def get_token(self, token_hash: str, is_for_update: bool = False) -> RefreshToken | None:
         return next((token for token in self.tokens.values() if token.token_hash == token_hash and token.expires_at > utc_now()), None)
 
     async def revoke_all_user_tokens(self, user_id: int) -> None:

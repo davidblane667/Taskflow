@@ -24,7 +24,7 @@ class MainService:
 
     async def update_refresh_token(self, old_refresh_token: str) -> tuple[str, int]:
         hashed_token = hash_refresh_token(old_refresh_token)
-        existing_token = await self.repo.get_token(hashed_token)
+        existing_token = await self.repo.get_token(token_hash=hashed_token, is_for_update=True)
         if existing_token is None:
             raise AuthError("Refresh token is invalid")
         user_id = existing_token.user_id

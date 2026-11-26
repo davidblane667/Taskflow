@@ -12,7 +12,7 @@ from taskflow.utils import utc_now
 class Repository(Protocol):
     async def add_token(self, user_id: int, hashed_token: str, expires_at: datetime) -> RefreshToken: ...
 
-    async def get_token(self, token_hash: str) -> RefreshToken | None: ...
+    async def get_token(self, token_hash: str, is_for_update: bool = False) -> RefreshToken | None: ...
 
     async def revoke_all_user_tokens(self, user_id: int) -> None: ...
 
@@ -48,12 +48,14 @@ class SqlAlchemyRepository:
         await self.session.flush()
         return token
 
-    async def get_token(self, token_hash: str) -> RefreshToken | None:
+    async def get_token(self, token_hash: str, is_for_update: bool = False) -> RefreshToken | None:
         stmt = (
             select(RefreshToken)
             .where(RefreshToken.token_hash == token_hash, RefreshToken.expires_at > utc_now())
         )
-        return (await self.session.scalars(stmt)).first()
+        if is_for_update:
+            stmt = stmt.with_for_update()
+        return (await self.session.execute(stmt)).scalar_one_or_none()
 
     async def revoke_all_user_tokens(self, user_id: int) -> None:
         stmt = update(RefreshToken).where(RefreshToken.user_id == user_id).values(revoked=True)

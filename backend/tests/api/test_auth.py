@@ -1,10 +1,16 @@
+import asyncio
+from datetime import timedelta
 from http.cookies import SimpleCookie
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 
 from taskflow.config import get_settings
+from taskflow.errors import AuthError
+from taskflow.repository import SqlAlchemyRepository
 from taskflow.security import generate_refresh_token
+from taskflow.service import MainService
 from tests.constants import ANN_PASSWORD, ANN_NAME
 
 
@@ -45,6 +51,31 @@ def test_refresh_token(client: TestClient, ann_refresh_token: str) -> None:
     new_headers = {"Authorization": f"Bearer {refresh_response.json()["access_token"]}"}
     response = client.get("/users/me", headers=new_headers)
     assert response.status_code == 200
+
+def test_refresh_token_with_race(client: TestClient, ann_refresh_token: str) -> None:
+    async def scenario() -> list[tuple[str, int] | BaseException]:
+        engine = create_async_engine(get_settings().database_url)
+        session_maker = async_sessionmaker(engine, expire_on_commit=False)
+        async def inside_coro() -> tuple[str, int]:
+            async with session_maker() as session:
+                repo = SqlAlchemyRepository(session)
+                service = MainService(repo, timedelta(days=get_settings().refresh_token_expire_days))
+                return await service.update_refresh_token(ann_refresh_token)
+        try:
+            return list(await asyncio.gather(*[inside_coro() for _ in range(2)], return_exceptions=True))
+        finally:
+            await engine.dispose()
+    results = asyncio.run(scenario())
+    success_results = [result for result in results if isinstance(result, tuple)]
+    error_results = [result for result in results if isinstance(result, AuthError)]
+
+    assert len(success_results) == 1
+    assert len(error_results) == 1
+
+    new_refresh_token, _ = success_results[0]
+    client.cookies.set(name="refresh_token", value=new_refresh_token)
+    response = client.post("/auth/refresh")
+    assert response.status_code == 401
 
 def test_without_refresh_cookie(client: TestClient) -> None:
     response = client.post("/auth/refresh")
