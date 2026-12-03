@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from taskflow.errors import TitleTakenError
 from taskflow.models import User, Task, RefreshToken
 from taskflow.schemas import UserStats
 from taskflow.utils import utc_now
@@ -14,6 +15,11 @@ class FakeRepository:
         self._next_task_id: int = 0
         self._next_token_id: int = 0
         self.commit_count: int = 0
+
+    def _check_title_taken(self, task: Task) -> None:
+        tasks = [t for t in self.tasks.values() if t.user_id == task.user_id]
+        if any(t.title.lower() == task.title.lower() for t in tasks if t.id != task.id):
+            raise TitleTakenError()
 
     async def add_token(self, user_id: int, hashed_token: str, expires_at: datetime) -> RefreshToken:
         token = RefreshToken(user_id=user_id, token_hash=hashed_token, expires_at=expires_at)
@@ -39,9 +45,14 @@ class FakeRepository:
 
     async def add_task(self, user_id: int, title: str, description: str | None = None, priority: int = 3) -> Task:
         task = Task(title=title, priority=priority, description=description, user_id=user_id)
+        self._check_title_taken(task)
         self._next_task_id += 1
         task.id = self._next_task_id
         self.tasks[self._next_task_id] = task
+        return task
+
+    async def update_task(self, task: Task) -> Task:
+        self._check_title_taken(task)
         return task
 
     async def get_user(self, user_id: int) -> User | None:
@@ -70,13 +81,6 @@ class FakeRepository:
 
     async def delete_task(self, task: Task) -> None:
         self.tasks.pop(task.id)
-
-    async def title_taken(self, user_id: int, title: str, exclude_id: int | None = None) -> bool:
-        return any(
-            task.title.lower() == title.lower()
-            for task in self.tasks.values()
-            if task.user_id == user_id and task.id != exclude_id
-        )
 
     async def username_taken(self, name: str) -> bool:
         return any(

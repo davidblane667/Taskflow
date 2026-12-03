@@ -12,3 +12,6 @@ class ConflictError(DomainError):
 class AuthError(DomainError):
     status_code = 401
     headers = {"WWW-Authenticate": "Bearer"}
+
+class TitleTakenError(ConflictError):
+    """Ошибка для занятого title"""

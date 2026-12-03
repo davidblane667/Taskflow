@@ -1,6 +1,6 @@
 from datetime import timedelta, datetime
 
-from taskflow.errors import ConflictError, NotFoundError, AuthError
+from taskflow.errors import ConflictError, NotFoundError, AuthError, TitleTakenError
 from taskflow.models import User, Task
 from taskflow.repository import Repository
 from taskflow.schemas import UserIn, TaskIn, TaskPatch, UserStats
@@ -66,10 +66,10 @@ class MainService:
         return user
 
     async def create_task(self, user: User, data: TaskIn) -> Task:
-        is_title_taken = await self.repo.title_taken(user.id, data.title)
-        if is_title_taken:
-            raise ConflictError(f"task with title '{data.title}' already exists")
-        task = await self.repo.add_task(user.id, data.title, data.description, data.priority)
+        try:
+            task = await self.repo.add_task(user.id, data.title, data.description, data.priority)
+        except TitleTakenError as exc:
+            raise ConflictError(f"task with title '{data.title}' already exists") from exc
         await self.repo.commit()
         return task
 
@@ -92,13 +92,12 @@ class MainService:
     async def update_task(self, task_id: int, user: User, data: TaskPatch) -> Task:
         task = await self.get_task(task_id, user)
         changes = data.model_dump(exclude_unset=True)
-        if "title" in changes:
-            title = changes["title"]
-            is_title_taken = await self.repo.title_taken(task.user_id, title, task.id)
-            if is_title_taken:
-                raise ConflictError(f"task with title '{title}' already exists")
         for key, value in changes.items():
             setattr(task, key, value)
+        try:
+            await self.repo.update_task(task=task)
+        except TitleTakenError as exc:
+            raise ConflictError(f"task with title '{data.title}' already exists") from exc
         await self.repo.commit()
         return task
 

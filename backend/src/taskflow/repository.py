@@ -2,9 +2,11 @@ from datetime import datetime
 from typing import Protocol
 
 from sqlalchemy import select, func, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from taskflow.models import User, Task, RefreshToken
+from taskflow.errors import TitleTakenError
+from taskflow.models import User, Task, RefreshToken, IX_TASKS_USER_ID_LOWER_TITLE
 from taskflow.schemas import UserStats
 from taskflow.utils import utc_now
 
@@ -20,6 +22,8 @@ class Repository(Protocol):
 
     async def add_task(self, user_id: int, title: str, description: str | None = None, priority: int = 3) -> Task: ...
 
+    async def update_task(self, task: Task) -> Task: ...
+
     async def get_user(self, user_id: int) -> User | None: ...
 
     async def get_user_by_name(self, name: str) -> User | None: ...
@@ -32,8 +36,6 @@ class Repository(Protocol):
 
     async def delete_task(self, task: Task) -> None: ...
 
-    async def title_taken(self, user_id: int, title: str, exclude_id: int | None = None) -> bool: ...
-
     async def username_taken(self, name: str) -> bool: ...
 
     async def commit(self) -> None: ...
@@ -41,6 +43,15 @@ class Repository(Protocol):
 class SqlAlchemyRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def _try_flush_to_check_unique_violation(self) -> None:
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            cause = exc.orig.__cause__ if exc.orig is not None else None
+            if getattr(cause, "constraint_name", None) == IX_TASKS_USER_ID_LOWER_TITLE:
+                raise TitleTakenError from exc
+            raise
 
     async def add_token(self, user_id: int, hashed_token: str, expires_at: datetime) -> RefreshToken:
         token = RefreshToken(user_id=user_id, token_hash=hashed_token, expires_at=expires_at)
@@ -70,7 +81,11 @@ class SqlAlchemyRepository:
     async def add_task(self, user_id: int, title: str, description: str | None = None, priority: int = 3) -> Task:
         task = Task(title=title, priority=priority, description=description, user_id=user_id)
         self.session.add(task)
-        await self.session.flush()
+        await self._try_flush_to_check_unique_violation()
+        return task
+
+    async def update_task(self, task: Task) -> Task:
+        await self._try_flush_to_check_unique_violation()
         return task
 
     async def get_user(self, user_id: int) -> User | None:
@@ -104,16 +119,6 @@ class SqlAlchemyRepository:
 
     async def delete_task(self, task: Task) -> None:
         await self.session.delete(task)
-
-    async def title_taken(self, user_id: int, title: str, exclude_id: int | None = None) -> bool:
-        stmt = (
-            select(Task.id)
-            .where(Task.user_id == user_id, func.lower(Task.title) == func.lower(title))
-        )
-        if exclude_id is not None:
-            stmt = stmt.where(Task.id != exclude_id)
-        task_id_with_same_name = (await self.session.scalars(stmt)).first()
-        return task_id_with_same_name is not None
 
     async def username_taken(self, name: str) -> bool:
         user_id_with_same_name = (await self.session.scalars(select(User.id).where(User.name == name))).first()
