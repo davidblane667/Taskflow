@@ -1,0 +1,46 @@
+name: taskflow
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: taskflow
+      POSTGRES_USER: taskflow
+      POSTGRES_PASSWORD:
+        ${PG_PASSWORD:?задай PG_PASSWORD в .env}
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-h", "127.0.0.1", "-U", "taskflow", "-d", "taskflow" ]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./init:/docker-entrypoint-initdb.d
+  migrate:
+    build: ./backend
+    command: [ "alembic", "upgrade", "head" ]
+    environment:
+      APP_DATABASE_URL:
+        "postgresql+asyncpg://taskflow:${PG_PASSWORD:?задай PG_PASSWORD в .env}@db:5432/taskflow"
+      APP_SECRET_KEY:
+        ${SECRET_KEY:?задай SECRET_KEY в .env}
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      APP_DATABASE_URL:
+        "postgresql+asyncpg://taskflow:${PG_PASSWORD:?задай PG_PASSWORD в .env}@db:5432/taskflow"
+      APP_SECRET_KEY:
+        ${SECRET_KEY:?задай SECRET_KEY в .env}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
