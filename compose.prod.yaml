@@ -1,0 +1,21 @@
+# Override для VPS: docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# Наружу торчит только Caddy (80/443). Docker публикует порты в обход ufw, поэтому
+# порты db, redis и api убираются: иначе они доступны из интернета, а api к тому же
+# доверяет X-Forwarded-For от кого угодно (FORWARDED_ALLOW_IPS="*").
+# !reset / !override требуют Docker Compose 2.24+.
+services:
+  db:
+    ports: !reset []
+    restart: unless-stopped
+  redis:
+    ports: !reset []
+    restart: unless-stopped
+  api:
+    ports: !reset []
+    restart: unless-stopped
+  web:
+    ports: !override
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    restart: unless-stopped

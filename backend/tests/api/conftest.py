@@ -14,9 +14,9 @@ from tests.utils import clean_test_redis
 
 
 def _reg_and_get_access_token(client: TestClient, name: str, password: str) -> str:
-    register_response = client.post("/users", json={"name": name, "password": password})
+    register_response = client.post("/api/users", json={"name": name, "password": password})
     assert register_response.status_code == 201
-    token_response = client.post("/auth/token", data={"username": name, "password": password})
+    token_response = client.post("/api/auth/token", data={"username": name, "password": password})
     assert token_response.status_code == 200
     access_token: str = token_response.json()["access_token"]
     return access_token
@@ -74,29 +74,29 @@ def bob_headers(client: TestClient) -> dict[str, str]:
 
 @pytest.fixture
 def ann_task(client: TestClient, ann_headers: dict[str, str]) -> int:
-    response = client.post("/tasks", json={"title": "Deploy"}, headers=ann_headers)
+    response = client.post("/api/tasks", json={"title": "Deploy"}, headers=ann_headers)
     assert response.status_code == 201
     task_id: int = response.json()["id"]
     return task_id
 
 @pytest.fixture
 def ann_id(client: TestClient, ann_headers: dict[str, str]) -> int:
-    response = client.get("/users/me", headers=ann_headers)
+    response = client.get("/api/users/me", headers=ann_headers)
     assert response.status_code == 200
     user_id: int = response.json()["id"]
     return user_id
 
 @pytest.fixture
 def bob_id(client: TestClient, bob_headers: dict[str, str]) -> int:
-    response = client.get("/users/me", headers=bob_headers)
+    response = client.get("/api/users/me", headers=bob_headers)
     assert response.status_code == 200
     user_id: int = response.json()["id"]
     return user_id
 
 @pytest.fixture
 def ann_refresh_token(client: TestClient) -> str:
-    register_response = client.post("/users", json={"name": ANN_NAME, "password": ANN_PASSWORD})
+    register_response = client.post("/api/users", json={"name": ANN_NAME, "password": ANN_PASSWORD})
     assert register_response.status_code == 201
-    auth_response = client.post("/auth/token", data={"username": ANN_NAME, "password": ANN_PASSWORD})
+    auth_response = client.post("/api/auth/token", data={"username": ANN_NAME, "password": ANN_PASSWORD})
     assert auth_response.status_code == 200
     return auth_response.cookies["refresh_token"]

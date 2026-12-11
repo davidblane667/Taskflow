@@ -3,7 +3,7 @@ from fastapi import APIRouter
 from taskflow.api.deps import ServiceDep, CurrentUserDep
 from taskflow.schemas import UserIn, UserOut, UserStats
 
-router = APIRouter()
+router = APIRouter(prefix="/api")
 
 @router.post("/users", status_code=201)
 async def create_user(body: UserIn, service: ServiceDep) -> UserOut:

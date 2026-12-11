@@ -3,7 +3,7 @@ from fastapi import Query, APIRouter
 from taskflow.api.deps import ServiceDep, CurrentUserDep
 from taskflow.schemas import TaskIn, TaskOut, TaskPatch
 
-router = APIRouter()
+router = APIRouter(prefix="/api")
 
 @router.post("/tasks", status_code=201)
 async def create_task(current_user: CurrentUserDep, body: TaskIn, service: ServiceDep) -> TaskOut:

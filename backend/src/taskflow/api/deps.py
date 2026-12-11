@@ -24,7 +24,7 @@ async def get_service(repo: Annotated[Repository, Depends(get_repository)], sett
 
 ServiceDep = Annotated[MainService, Depends(get_service)]
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/token")
 
 async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], service: ServiceDep, settings: SettingsDep) -> User:
     try:

@@ -51,11 +51,25 @@ services:
         ${SECRET_KEY:?задай SECRET_KEY в .env}
       APP_REDIS_URL:
         "redis://redis:6379/0"
+      FORWARDED_ALLOW_IPS: "*"
     depends_on:
       migrate:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+  web:
+    build: ./frontend
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "8080:80"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

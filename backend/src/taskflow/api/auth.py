@@ -11,9 +11,9 @@ from taskflow.schemas import Token
 from taskflow.security import create_access_token
 from taskflow.utils import days_to_sec
 
-router = APIRouter()
+router = APIRouter(prefix="/api")
 
-REFRESH_TOKEN_PATH = "/auth"
+REFRESH_TOKEN_PATH = "/api/auth"
 REFRESH_TOKEN_SAMESITE: Literal['lax', 'strict', 'none'] | None = "strict"
 REFRESH_TOKEN_HTTPONLY = True
 REFRESH_TOKEN_SECURE = True

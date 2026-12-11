@@ -1,0 +1,25 @@
+# SITE_ADDRESS: ":80" локально (без TLS) или домен на VPS (Caddy сам получит сертификат Let's Encrypt).
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	handle /api/* {
+		# Caddy перезаписывает X-Forwarded-For реальным IP клиента (входящему заголовку не доверяет).
+		reverse_proxy api:8000
+	}
+
+	# Ассеты Nuxt содержат хэш в имени — кэшируются навсегда. Без SPA fallback:
+	# отсутствующий чанк (после передеплоя) должен давать 404, а не HTML.
+	handle /_nuxt/* {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle {
+		root * /srv
+		# SPA fallback: всё, что не файл, отдаётся как 200.html, роутинг делает Nuxt на клиенте.
+		# Без {path}/ — иначе каталоги вроде /login/ от nuxt generate дают редирект /login → /login/.
+		try_files {path} /200.html
+		file_server
+	}
+}

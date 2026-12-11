@@ -27,6 +27,7 @@ class TaskPatch(BaseModel):
     title: str | None = Field(default=None, min_length=3)
     priority: int | None = Field(default=None, ge=1, le=5)
     done: bool | None = Field(default=None)
+    description: str | None = Field(default=None)
 
     @field_validator("title", "priority", "done")
     @classmethod
@@ -41,4 +42,5 @@ class TaskOut(BaseModel):
     title: str
     priority: int
     done: bool
+    description: str | None
     user_id: int
