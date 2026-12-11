@@ -10,6 +10,8 @@ from taskflow.app import create_app
 from taskflow.config import get_settings
 from tests.api.constants import TEST_SECRET_KEY, BOB_NAME, BOB_PASSWORD, ALLOWED_DATABASE_TEST_NAME
 from tests.constants import ANN_NAME, ANN_PASSWORD
+from tests.utils import clean_test_redis
+
 
 def _reg_and_get_access_token(client: TestClient, name: str, password: str) -> str:
     register_response = client.post("/users", json={"name": name, "password": password})
@@ -45,15 +47,18 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     )
     get_settings.cache_clear()
     url = get_settings().database_url
+    redis_url = get_settings().redis_url
 
     try:
         try:
             asyncio.run(_clean_test_db(url))
+            asyncio.run(clean_test_redis(redis_url))
             app = create_app()
             with TestClient(app, base_url="https://testserver") as c:
                 yield c
         finally:
             asyncio.run(_clean_test_db(url))
+            asyncio.run(clean_test_redis(redis_url))
     finally:
         get_settings.cache_clear()
 

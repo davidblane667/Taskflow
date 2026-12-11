@@ -11,6 +11,7 @@ from taskflow.errors import AuthError
 from taskflow.repository import SqlAlchemyRepository
 from taskflow.security import generate_refresh_token
 from taskflow.service import MainService
+from tests.api.constants import BOB_NAME, BOB_PASSWORD
 from tests.constants import ANN_PASSWORD, ANN_NAME
 
 
@@ -28,6 +29,74 @@ def test_auth(client: TestClient) -> None:
     assert "Secure" in response.headers["Set-Cookie"]
     assert "SameSite=strict" in response.headers["Set-Cookie"]
     assert "Path=/auth" in response.headers["Set-Cookie"]
+
+def test_auth_ratelimit(client: TestClient) -> None:
+    register_response = client.post("/users", json={"name": ANN_NAME, "password": ANN_PASSWORD})
+    assert register_response.status_code == 201
+    settings = get_settings()
+    pair_limit = settings.login_pair_limit
+    responses = [client.post("/auth/token", data={"username": ANN_NAME, "password": ANN_PASSWORD}) for _ in range(pair_limit + 1)]
+    success_responses = [response for response in responses if response.status_code == 200]
+    error_responses = [response for response in responses if response.status_code == 429]
+    assert len(success_responses) == pair_limit
+    assert len(error_responses) == 1
+    error_response = error_responses[0]
+    retry_after = int(error_response.headers["Retry-After"])
+    assert 0 < retry_after <= settings.login_window_seconds
+    assert error_response.json()["detail"] == "Too many requests"
+
+def test_auth_ratelimit_with_upper_login(client: TestClient) -> None:
+    register_response = client.post("/users", json={"name": ANN_NAME, "password": ANN_PASSWORD})
+    assert register_response.status_code == 201
+    pair_limit = get_settings().login_pair_limit
+    responses = [client.post("/auth/token", data={"username": ANN_NAME, "password": ANN_PASSWORD}) for _ in range(pair_limit)]
+    success_responses = [response for response in responses if response.status_code == 200]
+    assert len(success_responses) == pair_limit
+    response_with_upper_login = client.post("/auth/token", data={"username": ANN_NAME.upper(), "password": ANN_PASSWORD})
+    assert response_with_upper_login.status_code == 429
+
+def test_auth_ratelimit_with_wrong_password(client: TestClient) -> None:
+    register_response = client.post("/users", json={"name": ANN_NAME, "password": ANN_PASSWORD})
+    assert register_response.status_code == 201
+    pair_limit = get_settings().login_pair_limit
+    responses = [client.post("/auth/token", data={"username": ANN_NAME, "password": "87654321"}) for _ in range(pair_limit)]
+    error_responses = [response for response in responses if response.status_code == 401]
+    assert len(error_responses) == pair_limit
+    response_with_correct_password = client.post("/auth/token", data={"username": ANN_NAME, "password": ANN_PASSWORD})
+    assert response_with_correct_password.status_code == 429
+
+def test_auth_pair_ratelimit_for_other_user(client: TestClient) -> None:
+    ann_reg_response = client.post("/users", json={"name": ANN_NAME, "password": ANN_PASSWORD})
+    assert ann_reg_response.status_code == 201
+    bob_reg_response = client.post("/users", json={"name": BOB_NAME, "password": BOB_PASSWORD})
+    assert bob_reg_response.status_code == 201
+    pair_limit = get_settings().login_pair_limit
+    responses = [client.post("/auth/token", data={"username": ANN_NAME, "password": ANN_PASSWORD}) for _ in range(pair_limit + 1)]
+    success_responses = [response for response in responses if response.status_code == 200]
+    error_responses = [response for response in responses if response.status_code == 429]
+    assert len(success_responses) == pair_limit
+    assert len(error_responses) == 1
+    bob_auth_response = client.post("/auth/token", data={"username": BOB_NAME, "password": BOB_PASSWORD})
+    assert bob_auth_response.status_code == 200
+
+def test_auth_ip_ratelimit(client: TestClient) -> None:
+    ip_limit = get_settings().login_ip_limit
+    responses = [client.post("/auth/token", data={"username": f"user_{count}", "password": "12345678"}) for count in range(ip_limit + 1)]
+    unknown_user_responses = [response for response in responses if response.status_code == 401]
+    ratelimit_responses = [response for response in responses if response.status_code == 429]
+    assert len(unknown_user_responses) == ip_limit
+    assert len(ratelimit_responses) == 1
+
+def test_auth_ip_ratelimit_with_other_ip(client: TestClient) -> None:
+    ip_limit = get_settings().login_ip_limit
+    responses = [client.post("/auth/token", data={"username": f"user_{count}", "password": "12345678"}) for count in range(ip_limit + 1)]
+    unknown_user_responses = [response for response in responses if response.status_code == 401]
+    ratelimit_responses = [response for response in responses if response.status_code == 429]
+    assert len(unknown_user_responses) == ip_limit
+    assert len(ratelimit_responses) == 1
+    with TestClient(client.app, base_url="https://testserver", client=("10.0.0.2", 50000)) as other:
+        other_ip_response = other.post("/auth/token", data={"username": "other", "password": "12345678"})
+        assert other_ip_response.status_code == 401
 
 @pytest.mark.parametrize(
     ("name", "password"),

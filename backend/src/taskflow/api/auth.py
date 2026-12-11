@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Response, Cookie
 from fastapi.security import OAuth2PasswordRequestForm
 
-from taskflow.api.deps import ServiceDep, SettingsDep
+from taskflow.api.deps import ServiceDep, SettingsDep, check_login_rate_limit
 from taskflow.config import Settings
 from taskflow.errors import AuthError
 from taskflow.schemas import Token
@@ -29,7 +29,7 @@ def _set_refresh_cookie(response: Response, token: str, max_age: int) -> None:
 def _delete_refresh_cookie(response: Response) -> None:
     response.delete_cookie(key="refresh_token", httponly=REFRESH_TOKEN_HTTPONLY, secure=REFRESH_TOKEN_SECURE, samesite=REFRESH_TOKEN_SAMESITE, path=REFRESH_TOKEN_PATH)
 
-@router.post("/auth/token")
+@router.post("/auth/token", dependencies=[Depends(check_login_rate_limit)])
 async def auth_token(response: Response, form: Annotated[OAuth2PasswordRequestForm, Depends()], service: ServiceDep, settings: SettingsDep) -> Token:
     user = await service.authenticate(form.username, form.password)
     refresh_token = await service.issue_refresh_token(user)

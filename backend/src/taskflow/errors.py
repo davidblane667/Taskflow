@@ -15,3 +15,10 @@ class AuthError(DomainError):
 
 class TitleTakenError(ConflictError):
     """Ошибка для занятого title"""
+
+class RateLimitError(DomainError):
+    status_code = 429
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__("Too many requests")
+        self.headers = {"Retry-After": str(retry_after)}
