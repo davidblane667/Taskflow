@@ -8,10 +8,8 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from taskflow.app import create_app
 from taskflow.config import get_settings
-from tests.api.constants import TEST_SECRET_KEY, BOB_NAME, BOB_PASSWORD
+from tests.api.constants import TEST_SECRET_KEY, BOB_NAME, BOB_PASSWORD, ALLOWED_DATABASE_TEST_NAME
 from tests.constants import ANN_NAME, ANN_PASSWORD
-
-ALLOWED_DATABASE_TEST_NAME = "taskflow_test"
 
 def _reg_and_get_access_token(client: TestClient, name: str, password: str) -> str:
     register_response = client.post("/users", json={"name": name, "password": password})
@@ -40,6 +38,7 @@ async def _clean_test_db(url: str) -> None:
 def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("APP_DATABASE_URL", "postgresql+asyncpg://taskflow:localdev@127.0.0.1:5433/taskflow_test")
     monkeypatch.setenv("APP_SECRET_KEY", TEST_SECRET_KEY)
+    monkeypatch.setenv("APP_REDIS_URL", "redis://127.0.0.1:6380/15")
     monkeypatch.setenv(
         "APP_CORS_ORIGINS",
         '["http://localhost:3000"]',

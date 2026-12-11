@@ -26,9 +26,20 @@ services:
         "postgresql+asyncpg://taskflow:${PG_PASSWORD:?задай PG_PASSWORD в .env}@db:5432/taskflow"
       APP_SECRET_KEY:
         ${SECRET_KEY:?задай SECRET_KEY в .env}
+      APP_REDIS_URL:
+        "redis://redis:6379/0"
     depends_on:
       db:
         condition: service_healthy
+  redis:
+    image: redis:8.8
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
   api:
     build: ./backend
     ports:
@@ -38,9 +49,13 @@ services:
         "postgresql+asyncpg://taskflow:${PG_PASSWORD:?задай PG_PASSWORD в .env}@db:5432/taskflow"
       APP_SECRET_KEY:
         ${SECRET_KEY:?задай SECRET_KEY в .env}
+      APP_REDIS_URL:
+        "redis://redis:6379/0"
     depends_on:
       migrate:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
 volumes:
   pgdata:
