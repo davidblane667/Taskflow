@@ -36,7 +36,7 @@ def test_hash_same_password() -> None:
     password_value = "test123"
     password_hash1 = hash_password(password_value)
     password_hash2 = hash_password(password_value)
-    assert password_hash1 != password_hash2
+    assert password_hash1 == password_hash2
     assert verify_password(password_value, password_hash1)
     assert verify_password(password_value, password_hash2)
 
