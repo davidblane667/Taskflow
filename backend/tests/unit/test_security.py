@@ -6,10 +6,10 @@ import jwt
 import pytest
 
 from taskflow.security import (
-    hash_password,
-    verify_password,
     create_access_token,
     decode_access_token,
+    hash_password,
+    verify_password,
 )
 
 SECRET = "test-secret-change-me-0123456789abcdef"

@@ -1,8 +1,12 @@
+from collections.abc import Mapping
+from types import MappingProxyType
+
+
 class DomainError(Exception):
     """Базовая ошибка бизнес-логики."""
 
     status_code = 500
-    headers: dict[str, str] = {}
+    headers: Mapping[str, str] = MappingProxyType({})
 
 
 class NotFoundError(DomainError):
@@ -15,7 +19,7 @@ class ConflictError(DomainError):
 
 class AuthError(DomainError):
     status_code = 401
-    headers = {"WWW-Authenticate": "Bearer"}
+    headers: Mapping[str, str] = MappingProxyType({"WWW-Authenticate": "Bearer"})
 
 
 class TitleTakenError(ConflictError):

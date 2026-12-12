@@ -3,8 +3,8 @@ from datetime import timedelta
 from fastapi.testclient import TestClient
 
 from taskflow.security import create_access_token
-from tests.api.constants import TEST_SECRET_KEY, BOB_PASSWORD, BOB_NAME
-from tests.constants import ANN_PASSWORD, ANN_NAME
+from tests.api.constants import BOB_NAME, BOB_PASSWORD, TEST_SECRET_KEY
+from tests.constants import ANN_NAME, ANN_PASSWORD
 
 
 def test_create_user(client: TestClient) -> None:

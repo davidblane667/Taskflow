@@ -1,6 +1,8 @@
 import asyncio
-import pytest
 from collections.abc import Iterator
+
+import pytest
+
 from tests.utils import clean_test_redis
 
 REDIS_URL = "redis://127.0.0.1:6380/15"

@@ -2,7 +2,7 @@ import fastapi
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from taskflow.api import users, tasks, auth
+from taskflow.api import auth, tasks, users
 from taskflow.config import get_settings
 from taskflow.db import lifespan
 from taskflow.errors import DomainError

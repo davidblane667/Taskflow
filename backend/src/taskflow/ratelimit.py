@@ -1,9 +1,10 @@
 import logging
 import math
-import uuid
 import time
+import uuid
 from dataclasses import dataclass
 from typing import Protocol
+
 from redis import RedisError
 from redis.asyncio import Redis
 

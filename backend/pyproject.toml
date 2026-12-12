@@ -36,3 +36,6 @@ plugins = ["pydantic.mypy"]
 [tool.ruff]
 line-length = 100
 extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+extend-select = ["E501"]

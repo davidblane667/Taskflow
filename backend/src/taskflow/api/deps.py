@@ -5,12 +5,12 @@ import jwt
 from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 
-from taskflow.config import get_settings, Settings
+from taskflow.config import Settings, get_settings
 from taskflow.db import SessionDep
 from taskflow.errors import AuthError, NotFoundError, RateLimitError
 from taskflow.models import User
 from taskflow.ratelimit import RateLimiter, RedisRateLimiter
-from taskflow.repository import SqlAlchemyRepository, Repository
+from taskflow.repository import Repository, SqlAlchemyRepository
 from taskflow.security import decode_access_token
 from taskflow.service import MainService
 

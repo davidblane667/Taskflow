@@ -1,6 +1,6 @@
-from fastapi import Query, APIRouter
+from fastapi import APIRouter, Query
 
-from taskflow.api.deps import ServiceDep, CurrentUserDep
+from taskflow.api.deps import CurrentUserDep, ServiceDep
 from taskflow.schemas import TaskIn, TaskOut, TaskPatch
 
 router = APIRouter(prefix="/api")

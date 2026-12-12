@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from taskflow.errors import TitleTakenError
-from taskflow.models import User, Task, RefreshToken
+from taskflow.models import RefreshToken, Task, User
 from taskflow.schemas import UserStats
 from taskflow.utils import utc_now
 

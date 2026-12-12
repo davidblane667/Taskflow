@@ -3,12 +3,12 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text, make_url
+from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from taskflow.app import create_app
 from taskflow.config import get_settings
-from tests.api.constants import TEST_SECRET_KEY, BOB_NAME, BOB_PASSWORD, ALLOWED_DATABASE_TEST_NAME
+from tests.api.constants import ALLOWED_DATABASE_TEST_NAME, BOB_NAME, BOB_PASSWORD, TEST_SECRET_KEY
 from tests.constants import ANN_NAME, ANN_PASSWORD
 from tests.utils import clean_test_redis
 

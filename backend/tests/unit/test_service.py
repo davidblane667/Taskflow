@@ -2,9 +2,9 @@ import asyncio
 
 import pytest
 
-from taskflow.errors import ConflictError, NotFoundError, AuthError
-from taskflow.schemas import UserIn, TaskIn, TaskPatch
-from taskflow.security import verify_password, hash_password, hash_refresh_token
+from taskflow.errors import AuthError, ConflictError, NotFoundError
+from taskflow.schemas import TaskIn, TaskPatch, UserIn
+from taskflow.security import hash_password, hash_refresh_token, verify_password
 from taskflow.service import MainService
 from tests.constants import ANN_NAME, ANN_PASSWORD
 from tests.unit.fakes import FakeRepository

@@ -4,7 +4,7 @@ from http.cookies import SimpleCookie
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from taskflow.config import get_settings
 from taskflow.errors import AuthError
@@ -12,7 +12,7 @@ from taskflow.repository import SqlAlchemyRepository
 from taskflow.security import generate_refresh_token
 from taskflow.service import MainService
 from tests.api.constants import BOB_NAME, BOB_PASSWORD
-from tests.constants import ANN_PASSWORD, ANN_NAME
+from tests.constants import ANN_NAME, ANN_PASSWORD
 
 
 def test_auth(client: TestClient) -> None:

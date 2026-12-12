@@ -1,9 +1,9 @@
 import logging
 import time
 import uuid
-from collections.abc import Callable, Awaitable
+from collections.abc import Awaitable, Callable
 
-from fastapi import Response, Request
+from fastapi import Request, Response
 
 from taskflow.utils import check_request_id_header
 

@@ -1,8 +1,9 @@
 import hashlib
 import secrets
+from datetime import UTC, datetime, timedelta
+
 import jwt
 from pwdlib import PasswordHash
-from datetime import datetime, timedelta, timezone
 
 password_hash = PasswordHash.recommended()
 DUMMY_HASH = password_hash.hash("dummy")
@@ -17,7 +18,7 @@ def verify_password(password: str, hashed: str) -> bool:
 
 
 def create_access_token(user_id: int, secret: str, expires_delta: timedelta) -> str:
-    exp = datetime.now(timezone.utc) + expires_delta
+    exp = datetime.now(UTC) + expires_delta
     return jwt.encode({"sub": str(user_id), "exp": exp}, secret, algorithm="HS256")
 
 

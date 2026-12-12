@@ -1,12 +1,12 @@
 from datetime import datetime
 from typing import Protocol
 
-from sqlalchemy import select, func, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from taskflow.errors import TitleTakenError
-from taskflow.models import User, Task, RefreshToken, IX_TASKS_USER_ID_LOWER_TITLE
+from taskflow.models import IX_TASKS_USER_ID_LOWER_TITLE, RefreshToken, Task, User
 from taskflow.schemas import UserStats
 from taskflow.utils import utc_now
 

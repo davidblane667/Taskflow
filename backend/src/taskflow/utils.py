@@ -1,11 +1,11 @@
 import re
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 
 _REQUEST_ID_RE = re.compile(r"[A-Za-z0-9-]{1,64}")
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def days_to_sec(expire_days: int) -> int:
