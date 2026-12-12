@@ -2,6 +2,7 @@ import pytest
 
 from taskflow.utils import check_request_id_header
 
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
@@ -10,7 +11,7 @@ from taskflow.utils import check_request_id_header
         pytest.param("abc-123@#%$$!@#", False, id="incorrect with wrong symbols"),
         pytest.param("a" * 65, False, id="incorrect too long"),
         pytest.param("a" * 64, True, id="correct length"),
-    ]
+    ],
 )
 def test_check_request_id_header(value: str, expected: bool) -> None:
     result = check_request_id_header(value)

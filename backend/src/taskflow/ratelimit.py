@@ -9,13 +9,16 @@ from redis.asyncio import Redis
 
 log = logging.getLogger("taskflow.ratelimit")
 
+
 @dataclass(frozen=True)
 class Decision:
     allowed: bool
     retry_after: int
 
+
 class RateLimiter(Protocol):
     async def hit(self, key: str, limit: int, window: int) -> Decision: ...
+
 
 class RedisRateLimiter:
     def __init__(self, redis: Redis) -> None:

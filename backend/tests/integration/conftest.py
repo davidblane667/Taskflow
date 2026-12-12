@@ -5,6 +5,7 @@ from tests.utils import clean_test_redis
 
 REDIS_URL = "redis://127.0.0.1:6380/15"
 
+
 @pytest.fixture
 def redis_url() -> Iterator[str]:
     url = REDIS_URL

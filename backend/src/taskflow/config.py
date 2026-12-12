@@ -3,6 +3,7 @@ from functools import lru_cache
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="APP_", extra="ignore", env_file=".env")
     database_url: str
@@ -16,6 +17,7 @@ class Settings(BaseSettings):
     login_ip_limit: int = 20
     login_pair_limit: int = 5
     login_window_seconds: int = 60
+
 
 @lru_cache
 def get_settings() -> Settings:

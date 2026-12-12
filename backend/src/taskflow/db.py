@@ -14,7 +14,9 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
     async with maker() as session:
         yield session
 
+
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -25,7 +27,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         url=settings.redis_url,
         socket_timeout=settings.redis_socket_timeout,
         socket_connect_timeout=settings.redis_socket_connect_timeout,
-        decode_responses=True
+        decode_responses=True,
     )
     app.state.redis = r
     try:

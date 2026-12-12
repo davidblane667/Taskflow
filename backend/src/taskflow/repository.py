@@ -12,15 +12,21 @@ from taskflow.utils import utc_now
 
 
 class Repository(Protocol):
-    async def add_token(self, user_id: int, hashed_token: str, expires_at: datetime) -> RefreshToken: ...
+    async def add_token(
+        self, user_id: int, hashed_token: str, expires_at: datetime
+    ) -> RefreshToken: ...
 
-    async def get_token(self, token_hash: str, is_for_update: bool = False) -> RefreshToken | None: ...
+    async def get_token(
+        self, token_hash: str, is_for_update: bool = False
+    ) -> RefreshToken | None: ...
 
     async def revoke_all_user_tokens(self, user_id: int) -> None: ...
 
     async def add_user(self, name: str, hashed_password: str) -> User: ...
 
-    async def add_task(self, user_id: int, title: str, description: str | None = None, priority: int = 3) -> Task: ...
+    async def add_task(
+        self, user_id: int, title: str, description: str | None = None, priority: int = 3
+    ) -> Task: ...
 
     async def update_task(self, task: Task) -> Task: ...
 
@@ -40,6 +46,7 @@ class Repository(Protocol):
 
     async def commit(self) -> None: ...
 
+
 class SqlAlchemyRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -53,16 +60,17 @@ class SqlAlchemyRepository:
                 raise TitleTakenError from exc
             raise
 
-    async def add_token(self, user_id: int, hashed_token: str, expires_at: datetime) -> RefreshToken:
+    async def add_token(
+        self, user_id: int, hashed_token: str, expires_at: datetime
+    ) -> RefreshToken:
         token = RefreshToken(user_id=user_id, token_hash=hashed_token, expires_at=expires_at)
         self.session.add(token)
         await self.session.flush()
         return token
 
     async def get_token(self, token_hash: str, is_for_update: bool = False) -> RefreshToken | None:
-        stmt = (
-            select(RefreshToken)
-            .where(RefreshToken.token_hash == token_hash, RefreshToken.expires_at > utc_now())
+        stmt = select(RefreshToken).where(
+            RefreshToken.token_hash == token_hash, RefreshToken.expires_at > utc_now()
         )
         if is_for_update:
             stmt = stmt.with_for_update()
@@ -78,7 +86,9 @@ class SqlAlchemyRepository:
         await self.session.flush()
         return user
 
-    async def add_task(self, user_id: int, title: str, description: str | None = None, priority: int = 3) -> Task:
+    async def add_task(
+        self, user_id: int, title: str, description: str | None = None, priority: int = 3
+    ) -> Task:
         task = Task(title=title, priority=priority, description=description, user_id=user_id)
         self.session.add(task)
         await self._try_flush_to_check_unique_violation()
@@ -95,7 +105,11 @@ class SqlAlchemyRepository:
         return (await self.session.scalars(select(User).where(User.name == name))).first()
 
     async def get_task(self, task_id: int, user_id: int) -> Task | None:
-        return (await self.session.scalars(select(Task).where(Task.id == task_id, Task.user_id == user_id))).first()
+        return (
+            await self.session.scalars(
+                select(Task).where(Task.id == task_id, Task.user_id == user_id)
+            )
+        ).first()
 
     async def get_user_tasks(self, user_id: int, min_priority: int, limit: int) -> list[Task]:
         stmt = (
@@ -121,7 +135,9 @@ class SqlAlchemyRepository:
         await self.session.delete(task)
 
     async def username_taken(self, name: str) -> bool:
-        user_id_with_same_name = (await self.session.scalars(select(User.id).where(User.name == name))).first()
+        user_id_with_same_name = (
+            await self.session.scalars(select(User.id).where(User.name == name))
+        ).first()
         return user_id_with_same_name is not None
 
     async def commit(self) -> None:
