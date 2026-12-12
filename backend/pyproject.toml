@@ -1,7 +1,7 @@
 [project]
 name = "taskflow"
 version = "0.1.0"
-description = "Add your description here"
+description = "REST API менеджера задач на FastAPI: JWT + refresh-токены с ротацией, PostgreSQL, rate limiting входа на Redis"
 readme = "README.md"
 authors = [
     { name = "nikita", email = "nikita.chalykh@yandex.ru" }
